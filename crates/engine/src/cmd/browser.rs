@@ -238,6 +238,14 @@ pub static COMMANDS: &[CommandSpec] = &[
         .params(
         "(no parameters) the origin planes (XY, XZ, YZ) and every construction plane: hidden when any of them shows, shown otherwise;          axes, points and sketches keep their state. Saved with the design and undone like browser.visibility",
     ),
+    CommandSpec::new("browser.toggle_origin", "Show/Hide Origin", crate::checked!("browser.toggle_origin", toggle_origin))
+        .icon("eye")
+        .key("Ctrl+Shift+O")
+        .contract(&TOGGLE_CONTRACT)
+        .output(output_schema_for::<BrowserVisibilityResult>)
+        .params(
+        "(no parameters) the origin point, axes and planes: hidden when any of them shows, shown otherwise;          construction geometry, sketches and bodies keep their state. Saved with the design and undone like browser.visibility",
+    ),
     CommandSpec::new("browser.toggle_reference", "Show/Hide Reference Geometry", crate::checked!("browser.toggle_reference", toggle_reference))
         .icon("eye")
         .contract(&TOGGLE_CONTRACT)
@@ -1385,6 +1393,13 @@ fn toggle_reference(s: &mut Session, _: &Value) -> Result<Value> {
     let mut names: Vec<String> = crate::origins::ITEMS.iter().map(|n| n.to_string()).collect();
     names.extend(s.doc.features.iter().filter(|f| f.kind.is_construction()).map(|f| f.name.clone()));
     toggle_category(s, "browser.toggle_reference", &names, true)
+}
+
+/// `browser.toggle_origin`: the origin point, axes and planes, hidden when any of them shows, so a
+/// key can hide and show the origin alone, with nothing selected (#14554, #14726).
+fn toggle_origin(s: &mut Session, _: &Value) -> Result<Value> {
+    let names: Vec<String> = crate::origins::ITEMS.iter().map(|n| n.to_string()).collect();
+    toggle_category(s, "browser.toggle_origin", &names, false)
 }
 
 /// Hide the origin and construction items `names` (and, with `sketches`, every sketch) when any
@@ -5123,6 +5138,40 @@ mod tests {
         assert_eq!(run(&mut s, "browser.toggle_planes", json!({}))["visible"], true);
         assert!(s.construction_visible("Floor") && !s.construction_visible("Spine") && !s.construction_visible("Pin"), "{:?}", s.visibility);
         assert_eq!(s.visibility.hidden_folders, ["c0/bodies"]);
+    }
+
+    /// The origin toggles as its own category, so a key can hide and show it with nothing
+    /// selected (#14554, #14726); construction geometry, sketches and bodies keep their state.
+    #[test]
+    fn the_origin_toggles_as_its_own_category() {
+        let mut s = Session::default();
+        run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10}));
+        let sketch = run(&mut s, "sketch.create", json!({"plane": "XY"}))["sketch"].as_u64().unwrap();
+        run(&mut s, "sketch.point", json!({"point": [25, 5]}));
+        run(&mut s, "sketch.finish", json!({}));
+        run(&mut s, "construct.plane.offset", json!({"base": "XY", "offset": 5, "name": "Floor"}));
+        run(&mut s, "browser.visibility", json!({"items": ["XZ"], "visible": false}));
+        let steps = s.undo.len();
+        let hidden = |s: &Session| {
+            let mut h = s.visibility.hidden_origin.clone();
+            h.sort();
+            h
+        };
+        // One item hidden on its own leaves the rest showing, so the press hides all seven.
+        assert_eq!(run(&mut s, "browser.toggle_origin", json!({}))["visible"], false);
+        assert_eq!(hidden(&s), ["O", "X", "XY", "XZ", "Y", "YZ", "Z"]);
+        assert!(s.construction_visible("Floor") && crate::view::sketch_shown(&s, sketch), "other geometry stays");
+        assert!(s.visibility.hidden_bodies.is_empty(), "bodies stay");
+        // Nothing of it shows: all seven come back, the axis hidden on its own too.
+        assert_eq!(run(&mut s, "browser.toggle_origin", json!({}))["visible"], true);
+        assert!(s.visibility.hidden_origin.is_empty(), "{:?}", s.visibility.hidden_origin);
+        assert_eq!(s.undo.len(), steps + 2, "each press is one step");
+        // Hidden as a folder, the same press brings it back and clears the folder state, so a
+        // Hide-origin-by-default preference cannot keep it hidden afterwards.
+        s.visibility.origin_hidden = Some(true);
+        assert_eq!(run(&mut s, "browser.toggle_origin", json!({}))["visible"], true);
+        assert_eq!(s.visibility.origin_hidden, Some(false));
+        assert!(s.visibility.hidden_origin.is_empty());
     }
 
     #[test]

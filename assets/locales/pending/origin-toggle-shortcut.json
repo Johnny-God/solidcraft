@@ -1,0 +1,26 @@
+{
+  "en": {
+    "cmd.browser.toggle_origin": "Show/Hide Origin"
+  },
+  "ar": {
+    "cmd.browser.toggle_origin": "إظهار/إخفاء نقطة الأصل"
+  },
+  "de": {
+    "cmd.browser.toggle_origin": "Ursprung ein-/ausblenden"
+  },
+  "he": {
+    "cmd.browser.toggle_origin": "הצגה/הסתרה של ראשית"
+  },
+  "ja": {
+    "cmd.browser.toggle_origin": "原点の表示/非表示"
+  },
+  "ko": {
+    "cmd.browser.toggle_origin": "원점 표시/숨기기"
+  },
+  "vi": {
+    "cmd.browser.toggle_origin": "Hiển thị/Ẩn gốc tọa độ"
+  },
+  "zh": {
+    "cmd.browser.toggle_origin": "显示/隐藏原点"
+  }
+}

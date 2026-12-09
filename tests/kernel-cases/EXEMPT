@@ -66,6 +66,7 @@ browser.opacity                   display only: crates/engine/src/cmd/browser.rs
 browser.order                     the browser tree: order, groups and folding
 browser.rename_group              the browser tree: order, groups and folding
 browser.show_hidden_at            visibility only: crates/engine/src/cmd/browser.rs tests
+browser.toggle_origin             visibility only: crates/engine/src/cmd/browser.rs tests
 browser.toggle_planes             the browser: crates/engine/src/cmd/browser.rs tests
 browser.toggle_reference          the browser: crates/engine/src/cmd/browser.rs tests
 browser.ungroup                   the browser tree: order, groups and folding
