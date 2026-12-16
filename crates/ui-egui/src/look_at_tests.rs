@@ -99,6 +99,30 @@ fn the_viewport_menu_looks_at_a_planar_face() {
     assert!((h.app.cam.back() - Vec3::new(0.0, 0.0, 1.0)).len() < 1e-6, "facing the top face: {:?}", h.app.cam.back());
 }
 
+/// The default: facing a selected face while the view already faces it stays on the normal's
+/// side. With `look_at_flip_on_repeat` on, it looks from the other side (#1886).
+#[test]
+fn look_at_keeps_the_face_side_unless_flip_on_repeat_is_on() {
+    let mut h = Harness::new();
+    h.app.home.open = false;
+    h.app.preferences.look_at_anim = false;
+    h.app.run("solid.box", json!({"length": 40, "width": 30, "height": 10})).unwrap();
+    let body = h.app.session.model.state().bodies[0].clone();
+    let face = body.body.faces(0.01).unwrap().into_iter().find(|f| f.plane_normal.is_some_and(|n| n.z > 0.99)).unwrap();
+    h.app.run("select.set", json!({"items": [{"type": "face", "body": body.name, "index": face.index, "point": face.centroid}]})).unwrap();
+    h.app.cam.yaw = 0.2;
+    h.app.cam.pitch = std::f64::consts::FRAC_PI_2 - 1e-6;
+    for _ in 0..2 {
+        h.app.start("view.normal_to");
+        assert!(h.app.cam.back().z > 0.999, "stays above the top face: {:?}", h.app.cam.back());
+    }
+    h.app.preferences.look_at_flip_on_repeat = true;
+    h.app.start("view.normal_to");
+    assert!(h.app.cam.back().z < -0.999, "flips to the other side: {:?}", h.app.cam.back());
+    h.app.start("view.normal_to");
+    assert!(h.app.cam.back().z > 0.999, "and back again: {:?}", h.app.cam.back());
+}
+
 #[test]
 fn the_viewport_menu_looks_at_a_plane_under_the_cursor() {
     let mut h = Harness::new();

@@ -1,0 +1,34 @@
+{
+  "en": {
+    "nav.look_at_flip_on_repeat.help": "Pressing Look At (or Normal to Selection) again while the view already faces the selected face looks at it from the other side. Off: it always faces the face you selected.",
+    "nav.look_at_flip_on_repeat.label": "Repeat Look At flips to the other side"
+  },
+  "ar": {
+    "nav.look_at_flip_on_repeat.help": "ضغط \"انظر إلى\" (أو \"عمودي على التحديد\") مرة أخرى بينما ينظر العرض بالفعل إلى الوجه المحدد يعرضه من الجهة الأخرى. عند الإيقاف: يواجه دائمًا الوجه الذي حددته.",
+    "nav.look_at_flip_on_repeat.label": "تكرار \"انظر إلى\" يقلب إلى الجهة الأخرى"
+  },
+  "de": {
+    "nav.look_at_flip_on_repeat.help": "Erneutes Drücken von „Hinschauen“ (oder „Senkrecht zur Auswahl“), während die Ansicht bereits auf die ausgewählte Fläche blickt, zeigt sie von der anderen Seite. Aus: Es wird immer die ausgewählte Fläche gezeigt.",
+    "nav.look_at_flip_on_repeat.label": "Wiederholtes Hinschauen dreht zur anderen Seite"
+  },
+  "he": {
+    "nav.look_at_flip_on_repeat.help": "לחיצה נוספת על \"הבט אל\" (או \"ניצב לבחירה\") כשהמבט כבר פונה אל הפאה הנבחרת מציגה אותה מהצד השני. כבוי: המבט תמיד פונה אל הפאה שבחרת.",
+    "nav.look_at_flip_on_repeat.label": "חזרה על \"הבט אל\" הופכת לצד השני"
+  },
+  "ja": {
+    "nav.look_at_flip_on_repeat.help": "選択した面をすでに見ている状態で「注視」（または「選択項目に垂直」）をもう一度実行すると、面の反対側から表示します。オフ: 常に選択した面の側から表示します。",
+    "nav.look_at_flip_on_repeat.label": "「注視」の繰り返しで反対側に切り替える"
+  },
+  "ko": {
+    "nav.look_at_flip_on_repeat.help": "선택한 면을 이미 바라보는 상태에서 '바라보기'(또는 '선택 항목에 수직')를 다시 누르면 면의 반대쪽에서 봅니다. 끄면 항상 선택한 면 쪽에서 바라봅니다.",
+    "nav.look_at_flip_on_repeat.label": "반복 '바라보기' 시 반대쪽으로 뒤집기"
+  },
+  "vi": {
+    "nav.look_at_flip_on_repeat.help": "Nhấn lại Nhìn tới (hoặc Vuông góc với lựa chọn) khi khung nhìn đã hướng vào mặt được chọn sẽ nhìn mặt đó từ phía bên kia. Tắt: luôn hướng vào mặt bạn đã chọn.",
+    "nav.look_at_flip_on_repeat.label": "Lặp lại Nhìn tới sẽ lật sang phía bên kia"
+  },
+  "zh": {
+    "nav.look_at_flip_on_repeat.help": "当视图已正对所选面时，再次执行“注视”（或“垂直于选择”）会从另一侧查看该面。关闭：始终正对所选的面。",
+    "nav.look_at_flip_on_repeat.label": "重复“注视”时翻转到另一侧"
+  }
+}

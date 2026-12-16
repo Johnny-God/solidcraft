@@ -3632,7 +3632,7 @@ impl SolveApp {
             return;
         }
         if id == "view.normal_to" {
-            if self.run(id, json!({"camera": self.cam})).is_ok() {
+            if self.run(id, json!({"camera": self.cam, "flip_on_repeat": self.preferences.look_at_flip_on_repeat})).is_ok() {
                 if let (Some(mut camera), Some(layout), Ok(usable)) = (self.session.camera, self.viewport.layout.as_ref(), shell::host_usable(self)) {
                     // Match the established follow-view up-axis semantics before
                     // calculating the exact full-domain projection offset.

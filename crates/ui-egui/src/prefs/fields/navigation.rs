@@ -47,6 +47,9 @@ macro_rules! navigation_preferences {
             keep_hover_while_navigating: bool = true, PAGE_NAVIGATION;
             /// View changes (axis view, Look At, Home) animate; `look_at_speed` scales how fast.
             look_at_anim: bool = true, PAGE_NAVIGATION => check("Animate view changes", "ui.look_at_anim_desc");
+            /// Pressing Look At (Normal to Selection) again while the view already faces the face
+            /// looks from its other side (#1886). Off by default: it always faces the selected face.
+            look_at_flip_on_repeat: bool = false, PAGE_NAVIGATION => check_tr("nav.look_at_flip_on_repeat.label");
             look_at_speed: f32 = 1.0, PAGE_NAVIGATION, accept(0.25..=4.0) => enabled_slider(look_at_anim, "Animation speed", 0.5..=3.0, 0.25, |v| format!("{v:.2}×"));
             /// While an orbit turns about the origin or the model point under the cursor (Orbit around),
             /// a faint ball marks that point, as it does for the 3D mouse (#17474); false draws nothing,

@@ -446,6 +446,8 @@ fn view(app: &mut SolveApp, ui: &mut egui::Ui, t: &Tokens) {
             ui_kit::text(ui, tr!(app, "view_gizmo.pick_body_hint"), ui_kit::Text::Note("navigator_body_hint"));
         }
         setting::look_at_anim(app, ui);
+        let flips = setting::look_at_flip_on_repeat(app, ui).backing_on_hover_text(tr!(app, "nav.look_at_flip_on_repeat.help"));
+        crate::scenario::publish_target("prefs:look_at_flip_on_repeat", flips.rect);
         let width =
             ["ui.animation_speed", "prefs.home_fit_size"].into_iter().map(|id| ui_kit::ContentWidth::label(ui, app.tr_by_id(id))).fold(0.0, f32::max);
         ui_kit::settings_form(ui, width, |ui| {

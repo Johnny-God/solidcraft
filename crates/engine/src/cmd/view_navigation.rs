@@ -221,7 +221,7 @@ CommandSpec::new("view.normal_to", "Normal to Selection", crate::checked!("view.
         .enabled(|s| normal_target(s).map(|_| ()).ok_or_else(|| "select a planar face or plane".into()))
         .contract(&NORMAL_TO_CONTRACT)
         .output(output_schema_for::<CameraReply>)
-        .params("camera?: Camera (default: current session camera or home view) → camera; Look At the first selected planar face or plane, centered on the picked point; repeat while aligned to flip the side; preserves scale and projection"),
+        .params("camera?: Camera (default: current session camera or home view) → camera; Look At the first selected planar face or plane, centered on the picked point; repeat while aligned to flip the side unless flip_on_repeat is false; preserves scale and projection"),
 CommandSpec::new("view.front", "Front View", crate::checked!("view.front", front)).icon("camera").noundo().key("Ctrl+1").contract(&STANDARD_VIEW_CONTRACT).output(output_schema_for::<CameraReply>).params(STANDARD_PARAMS),
 CommandSpec::new("view.back", "Back View", crate::checked!("view.back", back)).icon("camera").noundo().key("Ctrl+2").contract(&STANDARD_VIEW_CONTRACT).output(output_schema_for::<CameraReply>).params(STANDARD_PARAMS),
 CommandSpec::new("view.left", "Left View", crate::checked!("view.left", left)).icon("camera").noundo().key("Ctrl+3").contract(&STANDARD_VIEW_CONTRACT).output(output_schema_for::<CameraReply>).params(STANDARD_PARAMS),
@@ -363,7 +363,8 @@ fn normal_to(s: &mut Session, p: &Value) -> Result<Value> {
         .filter(|cam| cam.yaw.abs() <= 1e6 && cam.roll.abs() <= 1e6 && cam.pitch.abs() <= std::f64::consts::FRAC_PI_2)
         .ok_or_else(|| bad(cmd, "invalid camera"))?;
     // Promoted from viewport::look_at_selection: asking again from the normal side flips it.
-    let direction = if cam.back().dot(normal) > 0.999 { -normal } else { normal };
+    let flip = p.get("flip_on_repeat").and_then(Value::as_bool).unwrap_or(true);
+    let direction = if flip && cam.back().dot(normal) > 0.999 { -normal } else { normal };
     let mut to = cam.looking_from(direction);
     to.target = point;
     s.camera = Some(to);
@@ -1022,6 +1023,20 @@ mod tests {
             assert_eq!((to.target, to.distance, to.fov), (Vec3::ZERO, original.distance, original.fov));
         }
         assert!(s.undo.is_empty());
+    }
+
+    #[test]
+    fn normal_to_keeps_the_face_side_when_flip_on_repeat_is_false() {
+        let top = Camera { yaw: 0.3, pitch: std::f64::consts::FRAC_PI_2 - 1e-6, roll: 0.0, distance: 123.0, ..Default::default() };
+        let mut s = Session { selection: vec![Sel::Plane { name: "XY".into(), feature: None }], camera: Some(top), ..Default::default() };
+        for _ in 0..2 {
+            let result = s.execute("view.normal_to", &json!({"flip_on_repeat": false})).unwrap();
+            let to: Camera = serde_json::from_value(result["camera"].clone()).unwrap();
+            assert!(to.back().dist(Vec3::Z) < 2e-6, "stays on the normal's side: {:?}", to.back());
+        }
+        let result = s.execute("view.normal_to", &json!({})).unwrap();
+        let to: Camera = serde_json::from_value(result["camera"].clone()).unwrap();
+        assert!(to.back().dist(-Vec3::Z) < 2e-6, "the default still flips: {:?}", to.back());
     }
 
     #[test]

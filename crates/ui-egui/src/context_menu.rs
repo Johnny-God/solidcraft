@@ -1507,7 +1507,10 @@ fn viewport_items(app: &SolveApp) -> Vec<Item> {
         let face = sel.iter().find_map(|s| if let Sel::Face { body, .. } = s { Some(body.clone()) } else { None }).unwrap_or_default();
         let (feature, sketch) = feature_and_sketch(app, picked_face_feature(app));
         if app.preferences.nav == "solidworks" {
-            v.push(cmd(app, "view.normal_to", "Normal to Selection").with(json!({"camera": app.cam})));
+            v.push(
+                cmd(app, "view.normal_to", "Normal to Selection")
+                    .with(json!({"camera": app.cam, "flip_on_repeat": app.preferences.look_at_flip_on_repeat})),
+            );
             v.push(Item::sep());
         }
         let planar = |s: &&Sel| matches!(s, Sel::Face { body, index, .. } if crate::dialogs::planar_face(&app.session, body, *index).is_some());
@@ -5215,6 +5218,7 @@ mod tests {
         h.app.session.selection = vec![Sel::Face { body: body.name.clone(), index: flat.index, point: flat.centroid }];
         assert!(items(&h.app, &Target::Viewport).iter().all(|i| i.id != "view.normal_to"));
         h.app.preferences.nav = "solidworks".into();
+        h.app.preferences.look_at_flip_on_repeat = true;
         h.app.preferences.language = "ja".into();
         h.settle();
         let before = h.app.cam;

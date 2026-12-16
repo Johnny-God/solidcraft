@@ -216,7 +216,8 @@ pub struct StandardViewParams {
 }
 
 /// Look straight at the first selected planar face or plane, centred on the point it was picked
-/// at (a plane: its origin); asked again while already facing it, look from the other side.
+/// at (a plane: its origin); asked again while already facing it, look from the other side
+/// unless `flip_on_repeat` is false.
 /// Keeps the camera's distance, projection and up axis. Needs a planar face or plane in the
 /// selection. Display only: the design isn't changed and nothing is added to undo.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -227,6 +228,10 @@ pub struct NormalToParams {
     #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     #[schemars(with = "CameraParam")]
     pub camera: Option<CameraParam>,
+    /// Asked while the camera already faces the face, look from its other side (default true).
+    /// False: always look from the normal's side.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flip_on_repeat: Option<bool>,
 }
 
 /// What the standard views and `view.normal_to` return: the camera after the turn, which the
