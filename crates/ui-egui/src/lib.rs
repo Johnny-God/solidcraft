@@ -5525,6 +5525,7 @@ impl SolveApp {
                         FeatureKind::MeshImport { .. } => language.text("ui.feature_kind.mesh_import"),
                         FeatureKind::MeshConvert { .. } => language.text("ui.feature_kind.mesh_convert"),
                         FeatureKind::MeshReduce { .. } => language.text("ui.feature_kind.mesh_reduce"),
+                        FeatureKind::SolidSimplify { .. } => language.text("ui.feature_kind.solid_simplify"),
                         FeatureKind::Repair { .. } => language.text("ui.feature_kind.repair"),
                         FeatureKind::Align { .. } => language.text("ui.feature_kind.align"),
                         FeatureKind::BodyTransfer { .. } => language.text("ui.feature_kind.body_transfer"),

@@ -710,6 +710,7 @@ pub(crate) fn icon_of(k: &FeatureKind) -> &'static str {
         FeatureKind::Scale { .. } => "scale",
         FeatureKind::OffsetFace { .. } => "offset_face",
         FeatureKind::DeleteFace { .. } => "delete_face",
+        FeatureKind::SolidSimplify { .. } => "mesh_reduce",
         FeatureKind::Remove { .. } => "delete",
         FeatureKind::BoundingSolid { .. } => "bounding_solid",
         FeatureKind::Pipe { .. } => "pipe",

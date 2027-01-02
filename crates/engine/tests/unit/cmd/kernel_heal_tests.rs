@@ -283,3 +283,39 @@ fn a_split_sphere_notched_across_its_seam_shells_closed() {
     let want = 1_571_977_505.580_737;
     assert!((got - want).abs() <= 1e-9 * want, "{got} vs {want}");
 }
+
+/// Simplify Solid merges the two coplanar halves a Split Face left on a box's top, with the
+/// volume unchanged; the split is one extra face and the simplify takes it off.
+#[test]
+fn simplify_merges_a_split_top_face() {
+    let mut s = crate::session();
+    run(&mut s, "solid.box", json!({"length": 20, "width": 20, "height": 20, "body_name": "B"}));
+    run(&mut s, "solid.split_face", json!({"faces": [[10, 10, 20]], "plane": {"origin": [10, 0, 0], "normal": [1, 0, 0]}}));
+    let before = volume(&mut s);
+    let faces_before = run(&mut s, "model.faces", json!({"body": "B"}))["faces"].as_array().map_or(0, Vec::len);
+    assert_eq!(faces_before, 8, "the top face split in two: 6 + 2");
+    let r = run(&mut s, "solid.simplify", json!({"body": "B"}));
+    assert_eq!(r["faces_before"], 8, "{r}");
+    assert_eq!(r["faces_after"], 7, "{r}");
+    assert!(r["edges_removed"].as_u64().unwrap_or(0) >= 1, "{r}");
+    assert!((volume(&mut s) - before).abs() < 1e-6, "volume unchanged");
+    assert_eq!(s.doc.features.last().unwrap().kind.type_name(), "SolidSimplifyFeature");
+    // Nothing is left to merge.
+    assert!(s.execute("solid.simplify", &json!({"body": "B"})).is_err());
+}
+
+/// A plain box has nothing to merge; a lone picked half of a split top does not merge either.
+#[test]
+fn simplify_refuses_when_nothing_merges() {
+    let mut s = crate::session();
+    run(&mut s, "solid.box", json!({"length": 20, "width": 20, "height": 20, "body_name": "B"}));
+    let e = s.execute("solid.simplify", &json!({"body": "B"})).unwrap_err().to_string();
+    assert!(e.contains("nothing to merge"), "{e}");
+    run(&mut s, "solid.split_face", json!({"faces": [[10, 10, 20]], "plane": {"origin": [10, 0, 0], "normal": [1, 0, 0]}}));
+    // One half picked: the other half is unpicked, so the edge between them stays.
+    let e = s.execute("solid.simplify", &json!({"body": "B", "faces": [[5, 10, 20]]})).unwrap_err().to_string();
+    assert!(e.contains("nothing to merge"), "{e}");
+    // Both halves picked: they merge.
+    let r = run(&mut s, "solid.simplify", json!({"body": "B", "faces": [[5, 10, 20], [15, 10, 20]]}));
+    assert_eq!(r["faces_after"], 7, "{r}");
+}

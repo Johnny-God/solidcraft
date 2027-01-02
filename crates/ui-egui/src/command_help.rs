@@ -383,6 +383,7 @@ pub const DOCUMENTED: &[&str] = &[
     "solid.rib",
     "solid.scale",
     "solid.shell",
+    "solid.simplify",
     "solid.sphere",
     "solid.split_body",
     "solid.split_face",

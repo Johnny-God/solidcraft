@@ -1,0 +1,66 @@
+{
+  "ar": {
+    "SIMPLIFY SOLID": "تبسيط المجسم",
+    "Selected faces": "الأوجه المحددة",
+    "cmd.solid_simplify": "تبسيط المجسم",
+    "feature_name.Simplify": "تبسيط",
+    "help.solid.simplify": "يدمج الأوجه المتجاورة في المجسم التي تقع على سطح واحد في وجه واحد. لا يتغير الشكل. استخدمه لإزالة الأوجه الزائدة التي يتركها تحويل الشبكة أو التقسيم.",
+    "ui.feature_kind.solid_simplify": "تبسيط المجسم"
+  },
+  "de": {
+    "SIMPLIFY SOLID": "KÖRPER VEREINFACHEN",
+    "Selected faces": "Ausgewählte Flächen",
+    "cmd.solid_simplify": "Körper vereinfachen",
+    "feature_name.Simplify": "Vereinfachen",
+    "help.solid.simplify": "Fasst benachbarte Flächen eines Körpers, die auf einer Oberfläche liegen, zu einer Fläche zusammen. Die Form bleibt gleich. Damit lassen sich überzählige Flächen entfernen, die Mesh umwandeln oder ein Teilen zurücklässt.",
+    "ui.feature_kind.solid_simplify": "Körper vereinfachen"
+  },
+  "en": {
+    "SIMPLIFY SOLID": "SIMPLIFY SOLID",
+    "Selected faces": "Selected faces",
+    "cmd.solid_simplify": "Simplify Solid",
+    "feature_name.Simplify": "Simplify",
+    "help.solid.simplify": "Merges the adjacent faces of a solid that lie on one surface into one face. The shape stays the same. Use it to remove the extra faces that Convert Mesh or a split leaves behind.",
+    "ui.feature_kind.solid_simplify": "Simplify Solid"
+  },
+  "he": {
+    "SIMPLIFY SOLID": "פישוט מוצק",
+    "Selected faces": "פאות נבחרות",
+    "cmd.solid_simplify": "פישוט מוצק",
+    "feature_name.Simplify": "פישוט",
+    "help.solid.simplify": "ממזג פאות סמוכות של מוצק המונחות על משטח אחד לפאה אחת. הצורה נשארת זהה. השתמש בו כדי להסיר פאות מיותרות שמשאירים המרת רשת או פיצול.",
+    "ui.feature_kind.solid_simplify": "פישוט מוצק"
+  },
+  "ja": {
+    "SIMPLIFY SOLID": "ソリッドを簡略化",
+    "Selected faces": "選択した面",
+    "cmd.solid_simplify": "ソリッドを簡略化",
+    "feature_name.Simplify": "簡略化",
+    "help.solid.simplify": "同じ面上にあるソリッドの隣り合う面を 1 つの面にまとめます。形状は変わりません。メッシュの変換や分割で残った余分な面を除くときに使います。",
+    "ui.feature_kind.solid_simplify": "ソリッドを簡略化"
+  },
+  "ko": {
+    "SIMPLIFY SOLID": "솔리드 단순화",
+    "Selected faces": "선택한 면",
+    "cmd.solid_simplify": "솔리드 단순화",
+    "feature_name.Simplify": "단순화",
+    "help.solid.simplify": "한 표면에 있는 솔리드의 인접한 면을 한 면으로 합칩니다. 형상은 그대로입니다. 메시 변환이나 분할로 남은 여분의 면을 없앨 때 사용합니다.",
+    "ui.feature_kind.solid_simplify": "솔리드 단순화"
+  },
+  "vi": {
+    "SIMPLIFY SOLID": "ĐƠN GIẢN KHỐI ĐẶC",
+    "Selected faces": "Các mặt đã chọn",
+    "cmd.solid_simplify": "Đơn giản khối đặc",
+    "feature_name.Simplify": "Đơn giản hóa",
+    "help.solid.simplify": "Gộp các mặt liền kề của khối đặc nằm trên cùng một bề mặt thành một mặt. Hình dạng không thay đổi. Dùng để bỏ các mặt thừa do Chuyển đổi lưới hoặc chia tách để lại.",
+    "ui.feature_kind.solid_simplify": "Đơn giản khối đặc"
+  },
+  "zh": {
+    "SIMPLIFY SOLID": "简化实体",
+    "Selected faces": "选定的面",
+    "cmd.solid_simplify": "简化实体",
+    "feature_name.Simplify": "简化",
+    "help.solid.simplify": "将实体中位于同一表面的相邻面合并为一个面。形状保持不变。用于移除转换网格或分割后留下的多余面。",
+    "ui.feature_kind.solid_simplify": "简化实体"
+  }
+}

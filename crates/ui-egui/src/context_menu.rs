@@ -2273,6 +2273,7 @@ fn body_items(app: &SolveApp, bodies: &[String], browser: bool) -> Vec<Item> {
         let solid = crate::open_meshing::session_world(&app.session).body(&b).is_some_and(|m| !m.body.is_mesh());
         if solid {
             v.push(cmd(app, "body.remove_history", "Remove History").with(json!({ "body": b })).on(!locked));
+            v.push(cmd(app, "solid.simplify", "Simplify Solid").with(json!({ "body": b })).on(!locked));
         }
         // A part the modelling kernel refuses or flags as needing repair can be repaired.
         if crate::open_meshing::session_world(&app.session).body(&b).is_some_and(|m| crate::refused_part::needs_repair(&app.session.model, m)) {
