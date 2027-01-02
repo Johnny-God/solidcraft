@@ -472,7 +472,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .at("SOLID", "MODIFY")
         .icon("mesh_reduce")
         .contract(&SIMPLIFY_CONTRACT)
-        .output(output_schema_for::<crate::schema::face_edits::SimplifyResult>())
+        .output(output_schema_for::<crate::schema::face_edits::SimplifyResult>)
         .params("body?: solid body name (default: selected solid body); faces?: face picks — absent means the whole body, present means only edges whose both faces are picked; name? (default \"Simplify\"): merge edge-adjacent faces that lie on the same surface into one face, exact — no surface moves; reports faces_before, faces_after, edges_removed; refused when nothing can merge or the body is a mesh"),
     CommandSpec::new("solid.offset_face", "Offset Face", crate::checked!("solid.offset_face", offset_face)).begins_edit()
         .at("SOLID", "MODIFY")
