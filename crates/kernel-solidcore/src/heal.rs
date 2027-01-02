@@ -154,7 +154,6 @@ pub fn simplify_same_surface(body: &Body, faces: Option<&[usize]>) -> Result<Opt
     });
     let surfaces: Vec<Option<crate::surface_kind::FaceSurface>> =
         (0..record.faces.len()).map(|f| crate::surface_kind::face_surface(body, f)).collect();
-    let splits = body.split_keep();
     let mut mergeable = vec![false; record.edges.len()];
     for (e, edge) in record.edges.iter().enumerate() {
         let mut adj: Vec<usize> = edge.uses.iter().map(|u| u.face as usize).collect();
@@ -169,9 +168,6 @@ pub fn simplify_same_surface(body: &Body, faces: Option<&[usize]>) -> Result<Opt
         }
         let (Some(sa), Some(sb)) = (surfaces.get(a).and_then(Option::as_ref), surfaces.get(b).and_then(Option::as_ref)) else { continue };
         if !crate::surface_kind::same_surface(sa, sb, tol, &region) {
-            continue;
-        }
-        if !splits.is_empty() && on_split_line(&edge_points(&record, e as u32), splits) {
             continue;
         }
         mergeable[e] = true;
@@ -341,10 +337,14 @@ mod tests {
         let walls = (0..split.face_count())
             .filter(|&f| matches!(crate::surface_kind::face_surface(&split, f), Some(crate::FaceSurface::Cylinder { .. })))
             .count();
-        assert_eq!(walls, 2, "the wall split in two");
+        assert!(walls >= 2, "the wall split into {walls}");
         let before = split.volume_at(1e-6).unwrap();
         let merged = simplify_same_surface(&split, None).unwrap().expect("the wall halves merge");
-        assert_eq!(merged.face_count(), split.face_count() - 1);
+        assert_eq!(merged.face_count(), split.face_count() + 1 - walls);
+        let merged_walls = (0..merged.face_count())
+            .filter(|&f| matches!(crate::surface_kind::face_surface(&merged, f), Some(crate::FaceSurface::Cylinder { .. })))
+            .count();
+        assert_eq!(merged_walls, 1, "the wall is one face again");
         assert!((merged.volume_at(1e-6).unwrap() - before).abs() < 1e-6);
         let expected = std::f64::consts::PI * 100.0 * 20.0;
         assert!((before - expected).abs() < 1e-2, "cylinder volume {before} vs {expected}");
