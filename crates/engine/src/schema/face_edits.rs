@@ -7,7 +7,7 @@
 //! or false, a `body` that isn't text), the contract refuses it.
 
 use schemars::{JsonSchema, Schema, SchemaGenerator};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::motion::require;
 use super::types::{AngleExpr, AxisDir, FaceRef, FaceRefs, FeatureCommon, LengthExpr, PointExpr3, feature_common, present};
@@ -41,6 +41,33 @@ pub struct DeleteFaceParams {
     pub grow: Option<bool>,
     #[serde(flatten, deserialize_with = "feature_common")]
     pub common: FeatureCommon,
+}
+
+/// Merge edge-adjacent faces of a solid body that lie on one surface into one face, exact. With
+/// `faces`, only edges whose two faces are both picked merge; without, every face takes part.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+pub struct SimplifyParams {
+    /// The solid body to simplify, by name. Default: the selected solid body.
+    #[serde(default)]
+    pub body: Option<String>,
+    /// Faces to limit the merge to: only edges whose two faces are both picked merge. Omit for
+    /// the whole body.
+    #[serde(default, deserialize_with = "present")]
+    #[schemars(with = "Option<FaceRefs>")]
+    pub faces: Option<FaceRefs>,
+    #[serde(flatten, deserialize_with = "feature_common")]
+    pub common: FeatureCommon,
+}
+
+/// Feature result with the faces before and after and how many edges were removed.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct SimplifyResult {
+    #[serde(flatten)]
+    pub feature: super::features::FeatureResult,
+    pub faces_before: usize,
+    pub faces_after: usize,
+    pub edges_removed: usize,
 }
 
 /// Move faces of a solid or a surface body along their normals, the faces around them following and

@@ -134,6 +134,80 @@ pub(crate) fn heal(body: &Body, keep: &[Vec<Vec3>]) -> Result<Body> {
     Ok(healed.with_checked_history(history, &crate::record::counts(&[body])).with_split_lines(body.splits.clone()))
 }
 
+/// Merge every set of edge-adjacent faces of `body` that lie on one surface, exact: the faces keep
+/// their surfaces and every other edge; only the topological edges between them go. With `faces`
+/// (face indices), only edges whose two adjacent faces are both in the set merge. `None` when no
+/// face is merged.
+pub fn simplify_same_surface(body: &Body, faces: Option<&[usize]>) -> Result<Option<Body>> {
+    let _span = solidcraft_profile::span("kernel", "simplify_same_surface");
+    let record = crate::native::shared_brep_record(body)?;
+    let tol = (body.size() * 1e-6).max(1e-9);
+    let region = body.exact_bounds().unwrap_or_else(|_| body.outline_bounds());
+    let picked: Option<Vec<bool>> = faces.map(|fs| {
+        let mut m = vec![false; record.faces.len()];
+        for &f in fs {
+            if let Some(slot) = m.get_mut(f) {
+                *slot = true;
+            }
+        }
+        m
+    });
+    let surfaces: Vec<Option<crate::surface_kind::FaceSurface>> =
+        (0..record.faces.len()).map(|f| crate::surface_kind::face_surface(body, f)).collect();
+    let splits = body.split_keep();
+    let mut mergeable = vec![false; record.edges.len()];
+    for (e, edge) in record.edges.iter().enumerate() {
+        let mut adj: Vec<usize> = edge.uses.iter().map(|u| u.face as usize).collect();
+        adj.sort_unstable();
+        adj.dedup();
+        let [a, b] = adj.as_slice() else { continue };
+        let (a, b) = (*a, *b);
+        if let Some(p) = &picked
+            && !(p.get(a).copied().unwrap_or(false) && p.get(b).copied().unwrap_or(false))
+        {
+            continue;
+        }
+        let (Some(sa), Some(sb)) = (surfaces.get(a).and_then(Option::as_ref), surfaces.get(b).and_then(Option::as_ref)) else { continue };
+        if !crate::surface_kind::same_surface(sa, sb, tol, &region) {
+            continue;
+        }
+        if !splits.is_empty() && on_split_line(&edge_points(&record, e as u32), splits) {
+            continue;
+        }
+        mergeable[e] = true;
+    }
+    if !mergeable.iter().any(|&m| m) {
+        return Ok(None);
+    }
+    let kept_edges: Vec<usize> = mergeable.iter().enumerate().filter_map(|(e, &m)| (!m).then_some(e)).collect();
+    let tolerance = record.tolerance * 10.0;
+    let (merged, history) = crate::offset_backend::run_ordered("simplifying", body, None, |b, order| {
+        if let Some(order) = order {
+            let smlib_kept = smlib_edges_for_record(&kept_edges, record.edges.len(), order);
+            let r = b.merge_faces_keeping_edges(&smlib_kept)?;
+            let check = r.check(solidcraft_smlib::CheckLevel::All)?;
+            if !check.is_valid() {
+                return Err(solidcraft_smlib::Error::Argument);
+            }
+            Ok(r)
+        } else {
+            let mut kept_pts = Vec::with_capacity(kept_edges.len());
+            for &e in &kept_edges {
+                let pts = edge_points(&record, e as u32);
+                let Some(mid) = pts.get(2) else {
+                    return Err(solidcraft_smlib::Error::Argument);
+                };
+                kept_pts.push([mid.x, mid.y, mid.z]);
+            }
+            b.merge_faces(&kept_pts, tolerance)
+        }
+    })?;
+    if merged.face_count() == body.face_count() {
+        return Ok(None);
+    }
+    Ok(Some(merged.with_checked_history(history, &crate::record::counts(&[body])).with_split_lines(body.splits.clone())))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -209,5 +283,74 @@ mod tests {
         let vol_after = raised.volume_at(1e-6).unwrap();
         let expected_vol = (len + 2.0) * w * h;
         assert!((vol_after - expected_vol).abs() < 1e-3, "expected volume ~{expected_vol}, got {vol_after}");
+    }
+
+    fn plane_face(b: &Body, z: f64) -> Vec<usize> {
+        (0..b.face_count())
+            .filter(|&f| matches!(crate::surface_kind::face_surface(b, f), Some(crate::FaceSurface::Plane { normal, point }) if normal.vec().z > 0.99 && (point.z - z).abs() < 1e-6))
+            .collect()
+    }
+
+    #[test]
+    fn simplify_merges_coplanar_halves_and_nothing_else() {
+        use solidcore_record::Plane;
+        let block = crate::box_solid(Vec3::ZERO, Vec3::new(20.0, 20.0, 20.0)).unwrap();
+        assert_eq!(simplify_same_surface(&block, None).unwrap().is_none(), true, "a plain box merges nothing");
+        assert_eq!((block.face_count(), block.edge_count(), block.vertex_count()), (6, 12, 8));
+
+        let top = plane_face(&block, 20.0);
+        assert_eq!(top.len(), 1);
+        let split = crate::split_faces(&block, &top, &SplitTool::Plane(Plane { origin: Vec3::new(10.0, 0.0, 0.0), ..Plane::YZ })).unwrap();
+        let halves = plane_face(&split, 20.0);
+        assert_eq!(halves.len(), 2, "the top split into two coplanar faces");
+        let before = split.volume_at(1e-6).unwrap();
+        let whole = simplify_same_surface(&split, None).unwrap().expect("the halves merge");
+        assert_eq!(whole.face_count(), split.face_count() - 1);
+        assert!((whole.volume_at(1e-6).unwrap() - before).abs() < 1e-6, "volume unchanged");
+        assert!(simplify_same_surface(&whole, None).unwrap().is_none(), "nothing left to merge");
+
+        // Picks: only the two picked top faces merge; one pick alone merges nothing.
+        assert!(simplify_same_surface(&split, Some(&[halves[0]])).unwrap().is_none());
+        let both = simplify_same_surface(&split, Some(&halves)).unwrap().expect("both picked");
+        assert_eq!(both.face_count(), split.face_count() - 1);
+
+        // Splitting the bottom too and picking only the top pair leaves the bottom split.
+        let bottom = plane_face(&block, 0.0);
+        let two = crate::split_faces(&block, &[top[0], bottom[0]], &SplitTool::Plane(Plane { origin: Vec3::new(10.0, 0.0, 0.0), ..Plane::YZ })).unwrap();
+        let (top_halves, bottom_halves) = (plane_face(&two, 20.0), plane_face(&two, 0.0));
+        assert_eq!((top_halves.len(), bottom_halves.len()), (2, 2));
+        let picked = simplify_same_surface(&two, Some(&top_halves)).unwrap().expect("the top pair merges");
+        assert_eq!(picked.face_count(), two.face_count() - 1);
+        assert_eq!(plane_face(&picked, 0.0).len(), 2, "unpicked same-surface faces stay");
+    }
+
+    #[test]
+    fn simplify_merges_a_split_cylinder_wall() {
+        use solidcore_record::Plane;
+        let cyl = crate::cylinder(Vec3::ZERO, Vec3::new(0.0, 0.0, 1.0), 10.0, 20.0).unwrap();
+        let wall: Vec<usize> = (0..cyl.face_count())
+            .filter(|&f| matches!(crate::surface_kind::face_surface(&cyl, f), Some(crate::FaceSurface::Cylinder { .. })))
+            .collect();
+        assert_eq!(wall.len(), 1);
+        let split = crate::split_faces(&cyl, &wall, &SplitTool::Plane(Plane { origin: Vec3::ZERO, ..Plane::YZ })).unwrap();
+        let walls = (0..split.face_count())
+            .filter(|&f| matches!(crate::surface_kind::face_surface(&split, f), Some(crate::FaceSurface::Cylinder { .. })))
+            .count();
+        assert_eq!(walls, 2, "the wall split in two");
+        let before = split.volume_at(1e-6).unwrap();
+        let merged = simplify_same_surface(&split, None).unwrap().expect("the wall halves merge");
+        assert_eq!(merged.face_count(), split.face_count() - 1);
+        assert!((merged.volume_at(1e-6).unwrap() - before).abs() < 1e-6);
+        let expected = std::f64::consts::PI * 100.0 * 20.0;
+        assert!((before - expected).abs() < 1e-2, "cylinder volume {before} vs {expected}");
+    }
+
+    #[test]
+    fn simplify_leaves_a_triangular_prism_unchanged() {
+        use solidcore_record::{Loop2, Plane, Region2, Vec2};
+        let ring = vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(0.0, 10.0)];
+        let prism = crate::extrude(&Plane::XY, &[Region2 { outer: Loop2::polygon(&ring), holes: vec![] }], 0.0, 10.0).unwrap().remove(0);
+        assert_eq!(prism.face_count(), 5);
+        assert!(simplify_same_surface(&prism, None).unwrap().is_none(), "no two faces lie on one surface");
     }
 }

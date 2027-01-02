@@ -994,6 +994,14 @@ pub fn delete_faces(_body: &Body, _faces: &[usize]) -> Result<Body> {
     refused("delete faces")
 }
 
+/// Merge face sets lying on one surface: see the solidcore build's `simplify_same_surface`.
+///
+/// # Errors
+/// Always, in the stub build.
+pub fn simplify_same_surface(_body: &Body, _faces: Option<&[usize]>) -> Result<Option<Body>> {
+    refused("simplify solid")
+}
+
 /// Run `run` (a [`delete_faces`] or a grown Delete Face) knowing the bodies before earlier
 /// features: the stub build has no kernel to undo a later round with them, so it runs `run` as it
 /// is, and the deletes in it refuse.

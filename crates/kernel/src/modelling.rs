@@ -642,6 +642,18 @@ pub fn delete_faces_grown(body: &Body, faces: &[usize]) -> Result<solidcraft_ker
     solidcraft_kernel_solidcore::delete_faces_grown(body, faces)
 }
 
+/// Face sets (indices in the body's face order) lying on one surface merged: every adjacent pair
+/// on one surface, or with `faces` only pairs whose faces are both in it. Exact: no surface moves.
+/// `None` when no face is merged. A result of the offset family (the heal family), marked here.
+///
+/// # Errors
+/// The kernel's refusal (the merge's check).
+pub fn simplify_same_surface(body: &Body, faces: Option<&[usize]>) -> Result<Option<Body>> {
+    crate::held_kernel::only_solidcore(&[body], OpKind::OffsetFaces.name())?;
+    crate::result_versions::mark_family(crate::result_versions::Family::Offset);
+    solidcraft_kernel_solidcore::simplify_same_surface(body, faces)
+}
+
 /// The solid that the faces `faces` of `body` (indices in its face order) stand for: what differs
 /// between the body and the body with those faces deleted and healed ([`delete_faces_grown`]).
 ///

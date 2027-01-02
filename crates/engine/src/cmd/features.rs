@@ -20,7 +20,7 @@ use crate::params::{
     string_list_or_default, vec2, vec3,
 };
 use crate::schema::component::IndependentPlacement;
-use crate::schema::face_edits::{DeleteFaceParams, OffsetFaceParams, TransformFaceParams};
+use crate::schema::face_edits::{DeleteFaceParams, OffsetFaceParams, SimplifyParams, TransformFaceParams};
 use crate::schema::features::SweepParams;
 use crate::schema::features::{
     AppliedRadius, BoundingSolidParams, BoxParams, ChamferParams, CombineParams, CombineResult, ConeParams, CylinderParams, DraftParams,
@@ -73,6 +73,7 @@ const PATTERN_PATH_CONTRACT: TypedContract<PatternPathParams> = TypedContract::n
 const PRESS_PULL_CONTRACT: TypedContract<PressPullParams> = TypedContract::new();
 const MOVE_CONTRACT: TypedContract<MoveParams> = TypedContract::new();
 const DELETE_FACE_CONTRACT: TypedContract<DeleteFaceParams> = TypedContract::new();
+const SIMPLIFY_CONTRACT: TypedContract<SimplifyParams> = TypedContract::new();
 const OFFSET_FACE_CONTRACT: TypedContract<OffsetFaceParams> = TypedContract::new();
 const TRANSFORM_FACE_CONTRACT: TypedContract<TransformFaceParams> = TypedContract::new();
 const SHELL_CONTRACT: TypedContract<ShellParams> = TypedContract::new();
@@ -467,6 +468,12 @@ pub static COMMANDS: &[CommandSpec] = &[
             "body?; ",
             "heal?: bool (default true closes the gap. Select every round in a tangent chain to restore straight or circular sharp edges. An open chain must end on planar faces. With false, the gap stays open and the remaining faces form a surface body)",
         )),
+    CommandSpec::new("solid.simplify", "Simplify Solid", crate::checked!("solid.simplify", simplify)).begins_edit()
+        .at("SOLID", "MODIFY")
+        .icon("mesh_reduce")
+        .contract(&SIMPLIFY_CONTRACT)
+        .output(output_schema_for::<crate::schema::face_edits::SimplifyResult>())
+        .params("body?: solid body name (default: selected solid body); faces?: face picks — absent means the whole body, present means only edges whose both faces are picked; name? (default \"Simplify\"): merge edge-adjacent faces that lie on the same surface into one face, exact — no surface moves; reports faces_before, faces_after, edges_removed; refused when nothing can merge or the body is a mesh"),
     CommandSpec::new("solid.offset_face", "Offset Face", crate::checked!("solid.offset_face", offset_face)).begins_edit()
         .at("SOLID", "MODIFY")
         .icon("offset_face")
@@ -12920,6 +12927,62 @@ fn delete_face(s: &mut Session, p: &Value) -> Result<Value> {
         p,
         FeatureKind::DeleteFace { faces: faces.into_iter().map(FacePick).collect(), body: picked.body.clone().map(BodyName), heal, grow },
     )
+}
+
+fn simplify(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "solid.simplify";
+    let faces = match p.get("faces") {
+        None | Some(Value::Null) => None,
+        Some(_) => Some(face_points(s, p, cmd)?),
+    };
+    let picked = faces_body(s, p, faces.as_deref().unwrap_or_default());
+    let body = match picked.body.clone().or_else(|| str_(p, "body").map(str::to_owned)) {
+        Some(b) => b,
+        None => {
+            let selected: Vec<String> = s
+                .selected_items()?
+                .into_iter()
+                .filter_map(|x| match x {
+                    crate::Sel::Body { name } => Some(name),
+                    _ => None,
+                })
+                .collect();
+            match selected.as_slice() {
+                [name] => name.clone(),
+                [] => return Err(bad(cmd, "select a solid body")),
+                _ => return Err(bad(cmd, "select one solid body")),
+            }
+        }
+    };
+    let state = s.model.state();
+    let source = state.body(&body).ok_or_else(|| bad(cmd, format!("no body `{body}`")))?;
+    if source.body.is_mesh() {
+        return Err(bad(cmd, format!("`{body}` is a mesh body: select a solid body")));
+    }
+    if source.body.is_surface() {
+        return Err(bad(cmd, format!("`{body}` is a surface body: select a solid body")));
+    }
+    let owner = s.doc.model_body_component(source);
+    if !s.doc.component_within(owner, s.active_component) {
+        let name = s.doc.components.iter().find(|c| c.id == owner).map(|c| c.name.as_str()).unwrap_or(s.doc.name.as_str());
+        return Err(bad(cmd, format!("activate component '{name}' first")));
+    }
+    let faces_before = source.body.face_count();
+    let edges_before = source.body.edge_count();
+    let mut result = add_feature(
+        s,
+        p,
+        FeatureKind::SolidSimplify {
+            faces: faces.unwrap_or_default().into_iter().map(FacePick).collect(),
+            body: Some(BodyName(body.clone())),
+        },
+    )?;
+    let after = s.model.state();
+    let reduced = after.body(&body).ok_or_else(|| bad(cmd, format!("no body `{body}` after simplifying")))?;
+    result["faces_before"] = json!(faces_before);
+    result["faces_after"] = json!(reduced.body.face_count());
+    result["edges_removed"] = json!(edges_before.saturating_sub(reduced.body.edge_count()));
+    Ok(result)
 }
 
 fn offset_face(s: &mut Session, p: &Value) -> Result<Value> {

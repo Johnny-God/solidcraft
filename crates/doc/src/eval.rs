@@ -49162,6 +49162,37 @@ fn eval_feature_kind(
             }
             Ok(())
         }
+        FeatureKind::SolidSimplify { faces, body } => {
+            let i = body_at(st, body, &crate::plain(faces))?;
+            let Some(mb) = st.bodies.get(i).cloned() else { return Err(DocError::Invalid("body".into())) };
+            if doc.model_body_component(&mb) != f.component {
+                return Err(DocError::Invalid("activate the solid body's component before simplifying it".into()));
+            }
+            if mb.body.is_mesh() {
+                return Err(DocError::Invalid(format!("select a solid body: {} is a mesh body", mb.name)));
+            }
+            let picked: Option<Vec<usize>> = if faces.is_empty() {
+                None
+            } else {
+                let mut out = Vec::with_capacity(faces.len());
+                for pick in faces {
+                    let fi = crate::appearance::face_index_at(&mb, pick.0)
+                        .ok_or_else(|| DocError::Invalid(format!("Simplify Solid: no face of {} at {}", mb.name, pick.0)))?;
+                    if !out.contains(&fi) {
+                        out.push(fi);
+                    }
+                }
+                Some(out)
+            };
+            let Some(merged) = kernel::simplify_same_surface(&mb.body, picked.as_deref())? else {
+                return Err(DocError::Invalid(format!("nothing to merge: no adjacent faces of {} lie on one surface", mb.name)));
+            };
+            let nb = Traced::step(merged, &[&mb.traced()]);
+            if let Some(slot) = st.bodies.get_mut(i) {
+                *slot = mb.remade(nb);
+            }
+            Ok(())
+        }
         FeatureKind::FrameEndCap { .. } => crate::end_cap::evaluate(doc, vals, f, st),
         FeatureKind::FrameEndPlate { .. } => crate::end_plate::evaluate(doc, vals, f, st, warning),
         FeatureKind::Dogbone { .. } => crate::dogbone::evaluate(doc, vals, f, st, warning),
