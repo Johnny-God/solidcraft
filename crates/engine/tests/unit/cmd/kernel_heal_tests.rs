@@ -293,10 +293,10 @@ fn simplify_merges_a_split_top_face() {
     run(&mut s, "solid.split_face", json!({"faces": [[10, 10, 20]], "plane": {"origin": [10, 0, 0], "normal": [1, 0, 0]}}));
     let before = volume(&mut s);
     let faces_before = run(&mut s, "model.faces", json!({"body": "B"}))["faces"].as_array().map_or(0, Vec::len);
-    assert_eq!(faces_before, 8, "the top face split in two: 6 + 2");
+    assert_eq!(faces_before, 7, "the top face split in two: 6 + 1");
     let r = run(&mut s, "solid.simplify", json!({"body": "B"}));
-    assert_eq!(r["faces_before"], 8, "{r}");
-    assert_eq!(r["faces_after"], 7, "{r}");
+    assert_eq!(r["faces_before"], 7, "{r}");
+    assert_eq!(r["faces_after"], 6, "{r}");
     assert!(r["edges_removed"].as_u64().unwrap_or(0) >= 1, "{r}");
     assert!((volume(&mut s) - before).abs() < 1e-6, "volume unchanged");
     assert_eq!(s.doc.features.last().unwrap().kind.type_name(), "SolidSimplifyFeature");
@@ -317,5 +317,5 @@ fn simplify_refuses_when_nothing_merges() {
     assert!(e.contains("nothing to merge"), "{e}");
     // Both halves picked: they merge.
     let r = run(&mut s, "solid.simplify", json!({"body": "B", "faces": [[5, 10, 20], [15, 10, 20]]}));
-    assert_eq!(r["faces_after"], 7, "{r}");
+    assert_eq!(r["faces_after"], 6, "{r}");
 }
