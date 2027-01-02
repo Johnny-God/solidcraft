@@ -372,6 +372,10 @@ crate::dialog_descriptor::dialog_descriptors! {
             FeatureKind::BoundingSolid { margin, .. }) {
             margin: String = "2 mm".into() => shown_expr(margin, ValueKind::Length),
         } => json!({"margin": margin});
+        Simplify("solid.simplify", "SIMPLIFY SOLID", [("Bodies", BODIES, false), ("Faces", FACES, true)],
+            FeatureKind::SolidSimplify { faces, .. }) {
+            scope: usize = 0 => usize::from(!faces.is_empty()),
+        } => json!({});
         Pipe("solid.pipe", "PIPE", [("Path", CURVES | EDGES, true)],
             FeatureKind::Pipe { diameter, wall, operation, .. }) {
             diameter: String = "5 mm".into() => shown_expr(diameter, ValueKind::Length),
@@ -6288,6 +6292,7 @@ fn title(k: &Kind) -> &'static str {
         Kind::Rib { web: true, .. } => "WEB",
         Kind::ReplaceFace => "REPLACE FACE",
         Kind::DeleteFaces { .. } => "DELETE FACE",
+        Kind::Simplify { .. } => "SIMPLIFY SOLID",
         Kind::Align { .. } => "ALIGN",
         Kind::ScanAlign(_) => "scan_align.title",
         Kind::BoundaryFill { .. } => "BOUNDARY FILL",
@@ -15051,6 +15056,19 @@ fn feature_commands(app: &SolveApp, d: &Dialog, preview: bool) -> Result<Vec<(St
             need(0, "faces")?;
             ("face.delete", with_single_body(json!({"faces": face_points(0), "heal": heal}), sels(d, 0)))
         }
+        Kind::Simplify { scope } => {
+            need(0, "the body")?;
+            let body = match sels(d, 0).first() {
+                Some(Sel::Body { name }) => name.clone(),
+                _ => return Err("pick a body to simplify".into()),
+            };
+            let mut p = json!({"body": body});
+            if *scope == 1 {
+                need(1, "faces to simplify")?;
+                p["faces"] = json!(face_points(1));
+            }
+            ("solid.simplify", p)
+        }
         Kind::Align { .. } => crate::dialogs_align::command(app, d)?,
         Kind::ScanAlign(form) => crate::dialogs_scan_align::command(app, d, form)?,
         Kind::Remove => {
@@ -20378,6 +20396,22 @@ fn for_feature_filled(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<
             let mut d = start("face.delete")?;
             d.kind = Kind::DeleteFaces { heal: *heal };
             if let Some(inp) = d.inputs.first_mut() {
+                inp.items = saved_face_sels(s, &f, faces);
+            }
+            if let Some(b) = body {
+                d.extra.insert("body".into(), json!(b));
+            }
+            d
+        }
+        FeatureKind::SolidSimplify { faces, body } => {
+            let mut d = start("solid.simplify")?;
+            d.kind = Kind::simple_restore(&f.kind)?;
+            if let Some(b) = body
+                && let Some(inp) = d.inputs.first_mut()
+            {
+                inp.items = vec![Sel::Body { name: b.0.clone() }];
+            }
+            if let Some(inp) = d.inputs.get_mut(1) {
                 inp.items = saved_face_sels(s, &f, faces);
             }
             if let Some(b) = body {

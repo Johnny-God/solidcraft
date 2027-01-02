@@ -164,6 +164,7 @@ pub(super) fn command(kind: &Kind) -> Option<&'static str> {
         Kind::PathPlane { .. } => Some("construct.plane.along_path"),
         Kind::Split { .. } => Some("solid.split_body"),
         Kind::DeleteFaces { .. } => Some("face.delete"),
+        Kind::Simplify { .. } => Some("solid.simplify"),
         Kind::Move { .. } => Some("solid.move"),
         Kind::TransformFace { .. } => Some("solid.transform_face"),
         Kind::Thread { .. } => Some("solid.thread"),

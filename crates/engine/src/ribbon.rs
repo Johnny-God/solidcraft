@@ -132,8 +132,8 @@ pub const SECTIONS: &[Section] = &[
     Section {
         tab: "MODEL",
         panel: "MODIFY",
-        promoted: 4,
-        ids: &["solid.fillet", "solid.chamfer", "solid.shell", "solid.press_pull", "sheet.convert", "solid.tab_slot"],
+        promoted: 5,
+        ids: &["solid.fillet", "solid.chamfer", "solid.shell", "solid.press_pull", "solid.simplify", "sheet.convert", "solid.tab_slot"],
     },
     Section {
         tab: "MODEL",

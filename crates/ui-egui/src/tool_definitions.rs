@@ -189,6 +189,9 @@ pub(crate) fn fields(d: &mut Dialog) -> Option<Vec<Field<'_>>> {
         Kind::DeleteFaces { heal } => {
             vec![Field::section("delete_face_options", "Options", true, vec![Field::toggle("heal", "ui.delete_face_heal", heal)])]
         }
+        Kind::Simplify { scope } => {
+            vec![Field::segments("scope", "Scope", scope, &["Whole body", "Selected faces"], &[])]
+        }
         Kind::Stock { margin } => vec![Field::expr("margin", "Margin", margin, "")],
         Kind::OffsetFaces { distance } => vec![Field::expr("distance", "Distance", distance, "")],
         Kind::TransformFace { translate, axis, custom_axis, angle, explicit_pivot, origin } => {

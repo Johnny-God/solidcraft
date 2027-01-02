@@ -671,6 +671,7 @@ pub fn groups(tab: &str, panel: &str) -> &'static [CommandGroup] {
                     "solid.replace_face",
                     "solid.split_face",
                     "face.delete",
+                    "solid.simplify",
                 ],
             },
             CommandGroup {
@@ -2140,6 +2141,7 @@ mod tests {
                 "solid.replace_face",
                 "solid.split_face",
                 "face.delete",
+                "solid.simplify",
                 "solid.shell",
                 "solid.combine",
                 "solid.finger_joint",
@@ -2241,7 +2243,9 @@ mod tests {
         }
         for (s, (cmds, n)) in lists {
             assert!(
-                n <= 4 || (s.tab == "SKETCH" && ((s.panel == "CONSTRAIN" && n == 7) || (s.panel == "CREATE" && n == 5))),
+                n <= 4
+                    || (s.tab == "MODEL" && s.panel == "MODIFY" && n == 5)
+                    || (s.tab == "SKETCH" && ((s.panel == "CONSTRAIN" && n == 7) || (s.panel == "CREATE" && n == 5))),
                 "{}/{} promotes {n} commands",
                 s.tab,
                 s.panel
