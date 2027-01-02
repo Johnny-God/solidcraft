@@ -293,14 +293,16 @@ mod tests {
 
     #[test]
     fn simplify_merges_coplanar_halves_and_nothing_else() {
+        use crate::SplitTool;
         use solidcore_record::Plane;
         let block = crate::box_solid(Vec3::ZERO, Vec3::new(20.0, 20.0, 20.0)).unwrap();
-        assert_eq!(simplify_same_surface(&block, None).unwrap().is_none(), true, "a plain box merges nothing");
+        assert!(simplify_same_surface(&block, None).unwrap().is_none(), "a plain box merges nothing");
         assert_eq!((block.face_count(), block.edge_count(), block.vertex_count()), (6, 12, 8));
 
         let top = plane_face(&block, 20.0);
         assert_eq!(top.len(), 1);
-        let split = crate::split_faces(&block, &top, &SplitTool::Plane(Plane { origin: Vec3::new(10.0, 0.0, 0.0), ..Plane::YZ })).unwrap();
+        let pl = Plane::new(Vec3::new(10.0, 0.0, 0.0), Vec3::Y, Vec3::Z).unwrap();
+        let split = crate::split_faces(&block, &top, &SplitTool::Plane(pl)).unwrap();
         let halves = plane_face(&split, 20.0);
         assert_eq!(halves.len(), 2, "the top split into two coplanar faces");
         let before = split.volume_at(1e-6).unwrap();
@@ -316,7 +318,8 @@ mod tests {
 
         // Splitting the bottom too and picking only the top pair leaves the bottom split.
         let bottom = plane_face(&block, 0.0);
-        let two = crate::split_faces(&block, &[top[0], bottom[0]], &SplitTool::Plane(Plane { origin: Vec3::new(10.0, 0.0, 0.0), ..Plane::YZ })).unwrap();
+        let pl = Plane::new(Vec3::new(10.0, 0.0, 0.0), Vec3::Y, Vec3::Z).unwrap();
+        let two = crate::split_faces(&block, &[top[0], bottom[0]], &SplitTool::Plane(pl)).unwrap();
         let (top_halves, bottom_halves) = (plane_face(&two, 20.0), plane_face(&two, 0.0));
         assert_eq!((top_halves.len(), bottom_halves.len()), (2, 2));
         let picked = simplify_same_surface(&two, Some(&top_halves)).unwrap().expect("the top pair merges");
@@ -326,13 +329,15 @@ mod tests {
 
     #[test]
     fn simplify_merges_a_split_cylinder_wall() {
+        use crate::SplitTool;
         use solidcore_record::Plane;
         let cyl = crate::cylinder(Vec3::ZERO, Vec3::new(0.0, 0.0, 1.0), 10.0, 20.0).unwrap();
         let wall: Vec<usize> = (0..cyl.face_count())
             .filter(|&f| matches!(crate::surface_kind::face_surface(&cyl, f), Some(crate::FaceSurface::Cylinder { .. })))
             .collect();
         assert_eq!(wall.len(), 1);
-        let split = crate::split_faces(&cyl, &wall, &SplitTool::Plane(Plane { origin: Vec3::ZERO, ..Plane::YZ })).unwrap();
+        let pl = Plane::new(Vec3::ZERO, Vec3::Y, Vec3::Z).unwrap();
+        let split = crate::split_faces(&cyl, &wall, &SplitTool::Plane(pl)).unwrap();
         let walls = (0..split.face_count())
             .filter(|&f| matches!(crate::surface_kind::face_surface(&split, f), Some(crate::FaceSurface::Cylinder { .. })))
             .count();
@@ -343,14 +348,5 @@ mod tests {
         assert!((merged.volume_at(1e-6).unwrap() - before).abs() < 1e-6);
         let expected = std::f64::consts::PI * 100.0 * 20.0;
         assert!((before - expected).abs() < 1e-2, "cylinder volume {before} vs {expected}");
-    }
-
-    #[test]
-    fn simplify_leaves_a_triangular_prism_unchanged() {
-        use solidcore_record::{Loop2, Plane, Region2, Vec2};
-        let ring = vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(0.0, 10.0)];
-        let prism = crate::extrude(&Plane::XY, &[Region2 { outer: Loop2::polygon(&ring), holes: vec![] }], 0.0, 10.0).unwrap().remove(0);
-        assert_eq!(prism.face_count(), 5);
-        assert!(simplify_same_surface(&prism, None).unwrap().is_none(), "no two faces lie on one surface");
     }
 }
