@@ -1360,6 +1360,7 @@ fn control_role(command: &str, label: &str) -> Option<egui::accesskit::Role> {
         "Direction" | "pattern.start_point" => return None, // segmented buttons, labelled by each choice
         "ui.pattern_distance_type" if command == "solid.pattern.path" => return None, // Spacing | Extent
         "Target" if command == "mesh.reduce" => return None, // segmented target modes
+        "Scope" if command == "solid.simplify" => return None, // segmented Whole body | Selected faces
         "ui.fair_strength" | "ui.fair_iterations" => return None,
         "Size" if matches!(command, "solid.cylinder" | "solid.sphere" | "solid.cone") => return None, // Diameter | Radius
         "Continuity" | "Start continuity" | "End continuity" | "Corners" | "Cells" | "Profile" => return None,
@@ -1813,6 +1814,25 @@ form_case!(midplane, "construct.plane.midplane", []);
 form_case!(mesh_convert, "mesh.convert", ["Method", "Tolerance"]);
 form_case!(mesh_reduce, "mesh.reduce", ["Target", "Retained percentage"]);
 form_case!(simplify, "solid.simplify", ["Scope"]);
+
+/// Simplify Solid sends only the body in Whole body scope; Selected faces sends the picked
+/// faces and refuses an empty pick.
+#[test]
+fn simplify_scope_chooses_body_or_faces() {
+    let h = Harness::new();
+    let mut d = Dialog::for_command(&h.app, "solid.simplify").unwrap();
+    d.inputs[0].items = vec![Sel::Body { name: "B".into() }];
+    assert_eq!(apply_commands(&h.app, &d).unwrap()[0].1, json!({"body": "B"}));
+    if let Kind::Simplify { scope } = &mut d.kind {
+        *scope = 1;
+    }
+    assert!(apply_commands(&h.app, &d).is_err(), "Selected faces needs a pick");
+    d.inputs[1].items = vec![Sel::Face { body: "B".into(), index: 0, point: Vec3::new(5.0, 10.0, 20.0) }];
+    let p = apply_commands(&h.app, &d).unwrap();
+    let p = &p[0].1;
+    assert_eq!(p["body"], json!("B"));
+    assert_eq!(p["faces"], json!([[5.0, 10.0, 20.0]]));
+}
 
 #[test]
 fn mesh_reduce_builds_exactly_one_valid_target() {
