@@ -12972,10 +12972,7 @@ fn simplify(s: &mut Session, p: &Value) -> Result<Value> {
     let mut result = add_feature(
         s,
         p,
-        FeatureKind::SolidSimplify {
-            faces: faces.unwrap_or_default().into_iter().map(FacePick).collect(),
-            body: Some(BodyName(body.clone())),
-        },
+        FeatureKind::SolidSimplify { faces: faces.unwrap_or_default().into_iter().map(FacePick).collect(), body: Some(BodyName(body.clone())) },
     )?;
     let after = s.model.state();
     let reduced = after.body(&body).ok_or_else(|| bad(cmd, format!("no body `{body}` after simplifying")))?;
