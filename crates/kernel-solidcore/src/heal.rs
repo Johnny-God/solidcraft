@@ -283,7 +283,7 @@ mod tests {
 
     fn plane_face(b: &Body, z: f64) -> Vec<usize> {
         (0..b.face_count())
-            .filter(|&f| matches!(crate::surface_kind::face_surface(b, f), Some(crate::FaceSurface::Plane { normal, point }) if normal.vec().z > 0.99 && (point.z - z).abs() < 1e-6))
+            .filter(|&f| matches!(crate::surface_kind::face_surface(b, f), Some(crate::FaceSurface::Plane { normal, point }) if normal.vec().z.abs() > 0.99 && (point.z - z).abs() < 1e-6))
             .collect()
     }
 
